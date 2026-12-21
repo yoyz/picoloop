@@ -131,12 +131,15 @@ void drumsynth::getEnv(int env, LPCTSTR sec, LPCTSTR key, LPCTSTR ini)
   char sec_table[256];
   char key_table[256];
   char ini_table[256];
-  strncpy(sec_table,sec,256);
-  strncpy(key_table,key,256);
-  strncpy(ini_table,ini,256);
+  strncpy(sec_table,sec,sizeof(sec_table)-1);
+  sec_table[sizeof(sec_table)-1]='\0';
+  strncpy(key_table,key,sizeof(key_table)-1);
+  key_table[sizeof(key_table)-1]='\0';
+  strncpy(ini_table,ini,sizeof(ini_table)-1);
+  ini_table[sizeof(ini_table)-1]='\0';
   //GetPrivateProfileString(sec, key, "0,0 100,0", en, sizeof(en), ini);
   GetPrivateProfileString(sec_table, key_table, "0,0 100,0", en, sizeof(en), ini_table);
-  en[256]=0; //be safe!
+  en[sizeof(en)-1]=0; //be safe!
     
   while(en[i]!=0)
   {
