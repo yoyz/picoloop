@@ -228,6 +228,36 @@ Unfortunately I have not fixed this issue because you fall into this issue only 
      # make -f Makefile.PatternPlayer_debian_RtAudio clean
      # make -f Makefile.PatternPlayer_debian_RtAudio
 
+#### COMPILATION FOR DEBIAN WITH JACK ####
+
+The RtAudio audio server backend is chosen at compile time, not at
+runtime. The debian makefiles (Makefile.PatternPlayer_debian_RtAudio_sdl12
+and Makefile.PatternPlayer_debian_RtAudio_sdl20) define only
+-D__LINUX_PULSE__ in CFLAGS and link -lpulse -lpulse-simple, so a binary
+built with them can only talk to PulseAudio.
+
+To build picoloop against the JACK audio server instead, edit the makefile
+before building:
+
+     - In CFLAGS:   replace -D__LINUX_PULSE__ with -D__UNIX_JACK__
+     - In LDFLAGS:  replace -lpulse and -lpulse-simple with -ljack
+                    (the line "#LDFLAGS+=-ljack" is already in the
+                    makefile, commented out)
+
+Then build as usual (libjack-dev is listed in the package dependencies
+above, and a JACK server must be running):
+
+     # make -f Makefile.PatternPlayer_debian_RtAudio_sdl20 clean
+     # make -f Makefile.PatternPlayer_debian_RtAudio_sdl20
+
+No code change is needed: when JACK support is compiled in, RtAudio picks
+it automatically (see RtAudio.h: "If no API argument is specified and
+multiple API support has been compiled, the default order of use is JACK,
+ALSA, OSS").
+
+Thanks to @lysergik for confirming in issue #24 that switching the API in
+the makefile is all it takes to make picoloop work with jackd.
+
 #### COMPILATION FOR POCKETCHIP ####
 
 You have to build it on the pocketchip.
