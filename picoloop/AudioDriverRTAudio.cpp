@@ -24,15 +24,18 @@ void AudioDriver::setAudioOutput(int deviceNumber)
 {
   if (deviceNumber >= 0 &&
       deviceNumber <= this->getNumberOfAudioOutputDevice())
-    rtAudioOutputParams.deviceId=deviceNumber;
+    //rtAudioOutputParams.deviceId=deviceNumber;
+    rtAudioOutputParams.deviceId = getDeviceIdByIndex(deviceNumber);
   else   
     rtAudioOutputParams.deviceId=dac.getDefaultOutputDevice();
 }
 
 int AudioDriver::startAudio()
 {
-  dac.startStream();
-  return 0;
+  RtAudioErrorType rt = dac.startStream();
+  if (rt != RTAUDIO_NO_ERROR)
+    std::cerr << "startStream: " << dac.getErrorText() << "\n";
+  return rt;
 }
 
 int AudioDriver::stopAudio()
@@ -45,7 +48,8 @@ char * AudioDriver::getAudioOutputName(int deviceNumber)
 {
   static char audioOutputName[128];
   RtAudio::DeviceInfo rtdi;
-  rtdi=dac.getDeviceInfo(deviceNumber);
+  //rtdi=dac.getDeviceInfo(deviceNumber);                      // obsolete in RtAudio 6.0
+  rtdi = dac.getDeviceInfo(getDeviceIdByIndex(deviceNumber));  // Required in RtAudio 6.0
   strcpy(audioOutputName,rtdi.name.c_str());
   //printf("****%s*****\n",rtdi.name.c_str());
   return audioOutputName;
@@ -72,8 +76,8 @@ int AudioDriver::openAudio()
     else
       {
 	std::cout << "\nOpening audio devices\n";
-	try {
-	  dac.openStream( &rtAudioOutputParams, 
+	//try {
+	RtAudioErrorType rt =   dac.openStream( &rtAudioOutputParams, 
 			  NULL, 
 			  FORMAT, 
 			  DEFAULTFREQ, 
@@ -81,21 +85,18 @@ int AudioDriver::openAudio()
 			  internal_callback,
 			  //&this->callback,
 			  (void *)userdata,
-			  &rtAudioStreamOptions,
-			  NULL);
-	}
-	catch ( RtAudioError& e ) 
+			  &rtAudioStreamOptions); //, Commenting out last parameter not needed since RtAudio 6.0
+			                          // NULL);
+	if ( rt != RTAUDIO_NO_ERROR )
 	  {
-	    e.printMessage();
+           // getErrorText() replaces RtAudioError::printMessage()
+	    std::cerr << "RtAudio error " << rt << ": " << dac.getErrorText() << std::endl;
 	    exit( 1 );
 	  }
-	
-	//dac.startStream();  
-
-	
       }
-    return 0;
+    return(0);
 }
+
 
 
 int AudioDriver::closeAudio()
@@ -107,4 +108,13 @@ int AudioDriver::closeAudio()
   //SDL_CloseAudio();
   //  SDL_QuitSubSystem(SDL_INIT_AUDIO);
   return 0;
+}
+
+
+unsigned int AudioDriver::getDeviceIdByIndex(int index)
+{
+  std::vector<unsigned int> ids = dac.getDeviceIds();
+  if (index >= 0 && index < (int)ids.size())
+    return ids[index];
+  return dac.getDefaultOutputDevice();
 }

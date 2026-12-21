@@ -26,6 +26,63 @@ CFLAGS_SDLVERS=-D__SDL20__
 CFLAGS=
 CFLAGS+= -c -std=c++11 -O3
 CFLAGS+= -I. -LSDL/lib
+
+#   make AUDIO_API=alsa -f Makefile.PatternPlayer_debian_RtAudio_sdl20
+PKG_CONFIG       ?= pkg-config
+AUDIO_API        ?= auto
+AUDIO_PREFERENCE ?= pipewire pulse alsa jack   # head of list == default favorite
+
+# .pc module name per backend
+mod_pipewire := libpipewire-0.3
+mod_pulse    := libpulse-simple
+mod_alsa     := alsa
+mod_jack     := jack
+
+# $(call avail,pipewire) -> "pipewire" if its .pc exists, else empty
+avail = $(if $(shell $(PKG_CONFIG) --exists $(mod_$(1)) 2>/dev/null && echo y),$(1))
+
+# 1) decide the candidate list FIRST (immediate :=, so order matters)
+ifeq ($(AUDIO_API),auto)
+  _AUDIO_WANTED := $(AUDIO_PREFERENCE)
+else
+  _AUDIO_WANTED := $(AUDIO_API)
+endif
+
+# 2) then pick the first available (pure make, no shell loop)
+AUDIO_BACKEND := $(firstword $(foreach b,$(_AUDIO_WANTED),$(call avail,$(b))))
+
+ifeq ($(AUDIO_BACKEND),)
+  $(error no audio backend available among [$(_AUDIO_WANTED)] — \
+          install libpipewire-0.3-dev / libpulse-dev / libasound2-dev / libjack-dev, \
+          or set AUDIO_API=<pipewire|pulse|alsa|jack>)
+endif
+
+# 3) translate the chosen backend to flags/libs (exactly one -D__LINUX_*__)
+ifeq   ($(AUDIO_BACKEND),pipewire)
+  AUDIO_CFLAGS := -D__LINUX_PIPE__  $(shell $(PKG_CONFIG) --cflags libpipewire-0.3)
+  AUDIO_LIBS   := $(shell $(PKG_CONFIG) --libs   libpipewire-0.3)
+else ifeq ($(AUDIO_BACKEND),pulse)
+  AUDIO_CFLAGS := -D__LINUX_PULSE__ $(shell $(PKG_CONFIG) --cflags libpulse-simple)
+  AUDIO_LIBS   := $(shell $(PKG_CONFIG) --libs   libpulse-simple)
+else ifeq ($(AUDIO_BACKEND),alsa)
+  AUDIO_CFLAGS := -D__LINUX_ALSA__  $(shell $(PKG_CONFIG) --cflags alsa)
+  AUDIO_LIBS   := $(shell $(PKG_CONFIG) --libs   alsa)
+else ifeq ($(AUDIO_BACKEND),jack)
+  AUDIO_CFLAGS := -D__UNIX_JACK__   $(shell $(PKG_CONFIG) --cflags jack)
+  AUDIO_LIBS   := $(shell $(PKG_CONFIG) --libs   jack)
+endif
+
+# --- MIDI: RtMidi over the ALSA sequencer, independent of the audio backend --
+# keep -lasound unconditionally: it belongs to MIDI, so it survives a
+# pipewire/pulse/jack *audio* choice.
+MIDI_CFLAGS := -DRTMIDI_API_ALSA
+MIDI_LIBS   := -lasound
+
+$(info picoloop: audio backend = $(AUDIO_BACKEND))
+CFLAGS  += $(AUDIO_CFLAGS) $(MIDI_CFLAGS)
+LDFLAGS += $(AUDIO_LIBS)   $(MIDI_LIBS)
+
+#CFLAGS+= -I/usr/include/pipewire-0.3/ -I/usr/include/spa-0.2
 #CFLAGS+= -ggdb
 #CFLAGS+= -pg
 CFLAGS+= ${CFLAGS_SDLVERS}
@@ -35,7 +92,10 @@ CFLAGS+= ${SYNTH}
 CFLAGS+= -D__LINUX__  
 CFLAGS+= -DLINUX
 CFLAGS+= -DDUMP_AUDIO=0
-CFLAGS+= -D__LINUX_PULSE__
+#CFLAGS+= -D__LINUX_PULSE__  # remove  pulseaudio
+CFLAGS+= -D__LINUX_PIPE__    # move to pipewire RtAudio 6.x
+CFLAGS+= -DRTMIDI_API_ALSA   # move to pipewire RtMidi  6.x
+
 CFLAGS+= -D__RTAUDIO__
 CFLAGS+= -D__RTMIDI__
 CFLAGS+= -DPC_DESKTOP
@@ -48,8 +108,10 @@ LDGLAGS=
 LDFLAGS+=-lSDL2
 LDFLAGS+=-lSDL2_ttf
 LDFLAGS+=-lpthread
-LDFLAGS+=-lpulse
-LDFLAGS+=-lpulse-simple
+#LDFLAGS+=-lpulse
+#LDFLAGS+=-lpulse-simple
+LDFLAGS+=-lpipewire-0.3
+LDFLAGS+=-lasound
 #LDFLAGS+=-ljack
 
 OBJTOLINK=RtAudio.o

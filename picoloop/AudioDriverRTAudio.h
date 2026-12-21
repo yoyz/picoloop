@@ -4,7 +4,8 @@
 #include "RtAudio.h"
 #include "Master.h"
 
-typedef int(* RtAudioCallback)(void *outputBuffer, void *inputBuffer, unsigned int nFrames, double streamTime, RtAudioStreamStatus status, void *userData);
+// No need for the typedef since RtAudio 6.0
+//typedef int(* RtAudioCallback)(void *outputBuffer, void *inputBuffer, unsigned int nFrames, double streamTime, RtAudioStreamStatus status, void *userData);
 
 
 class AudioDriver
@@ -28,6 +29,7 @@ class AudioDriver
   unsigned int     bufferFrames;
   RtAudioCallback internal_callback;
   void  * userdata;
+  unsigned int getDeviceIdByIndex(int index); // Required by RtAudio 6.0
   //SDL_AudioSpec * sdlAudioSpecWanted;
   //SDL_AudioSpec * sdlAudioSpecObtained;
 
