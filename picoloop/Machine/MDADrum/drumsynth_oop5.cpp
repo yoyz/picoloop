@@ -688,7 +688,7 @@ int drumsynth::generate(short * buffer,int len)
     if(((100*tpos) / Length) > (progress + 4))
     {
       progress = (100*tpos) / Length;
-      sprintf(percent,"%i%%", progress);
+      sprintf(percent,"%i%%", (int)progress);
       //if(hWnd>0) SetWindowText(hWnd, percent);
       
     }

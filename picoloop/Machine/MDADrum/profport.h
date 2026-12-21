@@ -21,16 +21,16 @@
 /* #define write_private_profile_string   WritePrivateProfileString */
 /* #define write_private_profile_int      WritePrivateProfileInt */
 /* #else */
-int get_private_profile_int      (char * section, char * entry, int def, char * file_name);
-int get_private_profile_string   (char * section, char * entry, char * def, char * buffer, int buffer_len, char * file_name);
-int write_private_profile_string (char * section, char * entry, char * buffer, char * file_name);
-int write_private_profile_int    (char * section, char * entry, int val, char * file_name);
+int get_private_profile_int      (const char * section, const char * entry, int def, const char * file_name);
+int get_private_profile_string   (const char * section, const char * entry, const char * def, char * buffer, int buffer_len, const char * file_name);
+int write_private_profile_string (const char * section, const char * entry, const char * buffer, const char * file_name);
+int write_private_profile_int    (const char * section, const char * entry, int val, const char * file_name);
 
-float get_private_profile_float	(char * section, char * entry, float def, char * file_name); 
+float get_private_profile_float	(const char * section, const char * entry, float def, const char * file_name); 
 
-float GetPrivateProfileFloat (char * section, char * entry, int def, char * file_name) ;
-int GetPrivateProfileInt (char * section, char * entry, int def, char * file_name) ;
-int GetPrivateProfileString(char *section, char *entry, char *def,char *buffer, int buffer_len, char *file_name);
+float GetPrivateProfileFloat (const char * section, const char * entry, int def, const char * file_name) ;
+int GetPrivateProfileInt (const char * section, const char * entry, int def, const char * file_name) ;
+int GetPrivateProfileString(const char *section, const char *entry, const char *def,char *buffer, int buffer_len, const char *file_name);
 
 
 
