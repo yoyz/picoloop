@@ -1383,5 +1383,5 @@ void SampleInstrument::EnableDownsamplingLegacy()
 {
   useDirtyDownsampling_ = true;
   //Trace::Log("CONFIG","Enabling downsampling legacy");
-  printf("CONFIG","Enabling downsampling legacy\n");
+  printf("Enabling downsampling legacy\n");
 }
